@@ -1,6 +1,9 @@
 #ifndef SERVER_H
 #define SERVER_H
 
-int start_server(int port);
+
+int create_server_socket(int port);
+
+void run_server(int server_fd, int port);
 
 #endif /* SERVER_H */

@@ -20,5 +20,9 @@ int main(int argc, char **argv){
             return 1;
         }
     }
-    return start_server(port) == 0 ? 0 : 1;
+
+    int fd = create_server_socket(port);
+    if (fd == -1) return 1;
+
+    run_server(fd, port);
 }

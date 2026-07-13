@@ -6,7 +6,7 @@
 
 #include "server.h"
 
-int start_server(int port) {
+int create_server_socket(int port) {
     /* 1. socket() - create the endpoint. IPv4, SOCK_STREAM = TCP. */
     int server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd == -1) {
@@ -43,32 +43,49 @@ int start_server(int port) {
         return -1;
     }
 
-    printf("Listening on port %d ...\n", port);
+    return server_fd;
+}
+
+void run_server(int server_fd, int port) {
+    printf("Listening on port %d...\n", port);
     fflush(stdout);
 
-    /* 4. accept() - block until a client connects; get a new fd for it. 
+    /* 4. accept() - block until a client connects; get a new fd for it.
         server_fd is the front door; client_fd is the conversation */
-    int client_fd = accept(server_fd, NULL, NULL);
-    if (client_fd == -1) {
-        perror("accept");
-        close(server_fd);
-        return -1;
+    int client_fd;
+    while (1){
+        client_fd = accept(server_fd, NULL, NULL);
+        if (client_fd == -1) {
+            perror("accept");
+            //close(server_fd);
+            continue;
+        }
+
+        /* 5. read() - pull the bytes the client into buffer. */
+        char buffer[4096];
+        ssize_t n = read(client_fd, buffer, sizeof(buffer) - 1);
+        if (n == -1){
+            perror("read");
+            close(client_fd);
+            continue;
+        }
+
+        buffer[n] = '\0'; // null terminate so we can print as a string.
+        printf("---- received %zd bytes ----\n%s\n----------------------------\n", n, buffer);
+        fflush(stdout);
+
+
+        // Hardcoded hello world
+        const char *response =
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: text/html\r\n"
+            "Content-Length: 13\r\n"
+            "\r\n"
+            "Hello, world!";
+        write(client_fd, response, strlen(response));
+
+        close(client_fd);
     }
 
-    /* 5. read() - pull the bytes the client into buffer. */
-    char buffer[4096];
-    ssize_t n = read(client_fd, buffer, sizeof(buffer) - 1);
-    if (n == -1){
-        perror("read");
-        close(server_fd);
-        return -1;
-    }
-
-    buffer[n] = '\0'; // null terminate so we can print as a string.
-    printf("---- received %zd bytes ----\n%s\n----------------------------\n", n, buffer);
-    fflush(stdout);
-
-    close(client_fd);
     close(server_fd);
-    return 0;
 }
